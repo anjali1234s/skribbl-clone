@@ -34,6 +34,7 @@ socket.on("chat",(msg) =>{
       <input
         value={message}
         onChange={(e) => setMessage(e.target.value)}
+        onKeyDown={(e)=>e.key==="Enter"&& sendMessage()}
       />
             <button onClick={sendMessage}>Send</button>
             {messages.map((m,i)=> (
