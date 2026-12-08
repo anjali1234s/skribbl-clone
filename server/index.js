@@ -16,6 +16,11 @@ const io = new Server(server, {
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  socket.on("chat", (msg) => {
+    console.log("Got message:", msg);
+    io.emit("chat",msg);
+  });
+
   socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
   });
