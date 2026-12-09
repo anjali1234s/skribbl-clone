@@ -18,7 +18,12 @@ io.on("connection", (socket) => {
 
   socket.on("chat", (msg) => {
     console.log("Got message:", msg);
-    io.emit("chat",msg);
+    io.to(msg.roomCode).emit("chat",msg);
+  });
+
+  socket.on("join_room",(roomCode) =>{
+socket.join(roomCode);
+console.log(socket.id,"joined room",roomCode);
   });
 
   socket.on("disconnect", () => {

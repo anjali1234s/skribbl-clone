@@ -5,6 +5,7 @@ function App() {
   const [message, setMessage] = useState("");
 const[messages, setMessages]=useState([]);
 const [name,setName]= useState("");
+const [roomCode,setRoomCode]=useState("");
   useEffect(() => {
     socket.on("connect", () => {
       console.log("Connected to server:", socket.id);
@@ -18,9 +19,13 @@ socket.on("chat",(msg) =>{
       socket.off("chat");
     };
   }, []);
+  const joinRoom=()=>{
+    if(!roomCode.trim()) return;
+    socket.emit("join_room",roomCode);
+  };
   const sendMessage = () => {
     if(!name.trim()||!message.trim()) return;
-    socket.emit("chat", {name:name,text:message});
+    socket.emit("chat", {name:name,text:message,roomCode:roomCode});
     setMessage("");
   };
     return (
@@ -31,6 +36,12 @@ socket.on("chat",(msg) =>{
       value={name}
       onChange={(e)=> setName(e.target.value)}
       />
+      <input
+      placeholder="Room Code"
+      value={roomCode}
+      onChange={(e)=> setRoomCode(e.target.value)}
+      />
+      <button onClick={joinRoom}>Join</button>
       <input
         value={message}
         onChange={(e) => setMessage(e.target.value)}
