@@ -12,6 +12,16 @@ const io = new Server(server, {
     origin: "http://localhost:5173",
   },
 });
+function generateRoomCode(){
+  const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let code="";
+  for(let i=0;i<4;i++){
+    const position= Math.floor(Math.random()*letters.length);
+    code = code + letters[position];
+  }
+  return code;
+}
+const rooms={};
 
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
@@ -21,13 +31,33 @@ io.on("connection", (socket) => {
     io.to(msg.roomCode).emit("chat",msg);
   });
 
-  socket.on("join_room",(roomCode) =>{
-socket.join(roomCode);
-console.log(socket.id,"joined room",roomCode);
+    socket.on("join_room",(data)=>{
+    socket.join(data.roomCode);
+    if(!rooms[data.roomCode]){
+      rooms[data.roomCode] = [];
+    }
+    rooms[data.roomCode].push({id:socket.id, name:data.name});
+           io.to(data.roomCode).emit("player_list", rooms[data.roomCode]);
+    console.log(rooms);
+  });
+  socket.on("create_room",(name)=>{
+    const roomCode= generateRoomCode();
+    socket.join(roomCode);
+    rooms[roomCode] = [{id:socket.id, name:name}];
+        io.to(roomCode).emit("player_list", rooms[roomCode]);
+    console.log(rooms);
+    socket.emit("room_created",roomCode);
   });
 
-  socket.on("disconnect", () => {
+    socket.on("disconnect", () => {
     console.log("User disconnected:", socket.id);
+    for (const code in rooms) {
+      rooms[code] = rooms[code].filter((p) => p.id !== socket.id);
+      io.to(code).emit("player_list", rooms[code]);
+      if (rooms[code].length === 0) {
+        delete rooms[code];
+      }
+    }
   });
 });
 
