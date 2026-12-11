@@ -22,6 +22,19 @@ function generateRoomCode(){
   return code;
 }
 const rooms={};
+function leaveCurrentRoom(socket){
+  const oldCode= socket.roomCode;
+  if(!oldCode) return;
+   
+  socket.leave(oldCode);
+  rooms[oldCode]= rooms[oldCode].filter((p) => p.id !== socket.id);
+  io.to(oldCode).emit("player_list", rooms[oldCode]);
+
+  if(rooms[oldCode].length===0){
+    delete rooms[oldCode];
+  }
+  socket.roomCode= null;
+}
 
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
@@ -32,7 +45,9 @@ io.on("connection", (socket) => {
   });
 
     socket.on("join_room",(data)=>{
+      leaveCurrentRoom(socket);
     socket.join(data.roomCode);
+    socket.roomCode= data.roomCode;
     if(!rooms[data.roomCode]){
       rooms[data.roomCode] = [];
     }
@@ -40,9 +55,12 @@ io.on("connection", (socket) => {
            io.to(data.roomCode).emit("player_list", rooms[data.roomCode]);
     console.log(rooms);
   });
+
   socket.on("create_room",(name)=>{
+    leaveCurrentRoom(socket);
     const roomCode= generateRoomCode();
     socket.join(roomCode);
+    socket.roomCode= roomCode;
     rooms[roomCode] = [{id:socket.id, name:name}];
         io.to(roomCode).emit("player_list", rooms[roomCode]);
     console.log(rooms);
