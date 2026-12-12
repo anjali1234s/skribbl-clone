@@ -7,6 +7,8 @@ const[messages, setMessages]=useState([]);
 const [name,setName]= useState("");
 const [roomCode,setRoomCode]=useState("");
 const [players,setPlayers]=useState([]);
+const [joined,setJoined]=useState(false);
+
   useEffect(() => {
     socket.on("connect", () => {
       console.log("Connected to server:", socket.id);
@@ -18,8 +20,9 @@ socket.on("chat",(msg) =>{
 socket.on("room_created",(code)=>{
   setRoomCode(code);
 });
-socket.on("player_list",(list)=>{      // <-- NEW (step 2)
-      setPlayers(list);                    // <-- NEW (step 2)
+socket.on("player_list",(list)=>{      
+      setPlayers(list); 
+      setJoined(true);                   
     });   
 
     return () => {
@@ -30,7 +33,8 @@ socket.on("player_list",(list)=>{      // <-- NEW (step 2)
 
     };
   }, []);
-  const joinRoom=()=>{
+
+    const joinRoom=()=>{
     if(!roomCode.trim()||!name.trim()) return;
     socket.emit("join_room",{roomCode:roomCode,name:name});
   };
@@ -47,7 +51,28 @@ socket.on("player_list",(list)=>{      // <-- NEW (step 2)
   };
     return (
     <div>
-      <h1>Skribbl Clone</h1>
+      <h1> Skribbl </h1>
+      
+      { joined ? (
+<div>
+  <h2>Room Code:{roomCode}</h2>
+  <h3>PLAYERS in Room</h3>
+  {players.map((p)=>(
+    <p key={p.id}>{p.name}</p>
+  ))}
+ <input
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        onKeyDown={(e)=>e.key ==="Enter"&& sendMessage()}
+      />
+            <button onClick={sendMessage}>Send</button>
+            {messages.map((m,i)=> (
+<p key={i}>{m.name}:{m.text}</p>
+            ))}
+    </div>
+      ): (
+        <div>
+      
       <input
       placeholder="Your Name"
       value={name}
@@ -56,24 +81,13 @@ socket.on("player_list",(list)=>{      // <-- NEW (step 2)
       <input
       placeholder="Room Code"
       value={roomCode}
-      onChange={(e)=> setRoomCode(e.target.value)}
+      onChange={(e)=> setRoomCode(e.target.value.toUpperCase())}
       />
       <button onClick={joinRoom}>Join</button>
       <button onClick={createRoom}>Create Room</button>
-            <h3>Players in room</h3>
-      {players.map((p)=>(
-        <p key={p.id}>{p.name}</p>
-      ))}
-      <input
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        onKeyDown={(e)=>e.key==="Enter"&& sendMessage()}
-      />
-            <button onClick={sendMessage}>Send</button>
-            {messages.map((m,i)=> (
-<p key={i}>{m.name}:{m.text}</p>
-            ))}
-    </div>
+            </div>
+      )}
+     </div>
   );
 }
 
