@@ -1,4 +1,4 @@
-import { useEffect,useState } from "react";
+import { useEffect,useState ,useRef} from "react";
 import { socket } from "./socket";
 
 function App() {
@@ -8,6 +8,8 @@ const [name,setName]= useState("");
 const [roomCode,setRoomCode]=useState("");
 const [players,setPlayers]=useState([]);
 const [joined,setJoined]=useState(false);
+const isDrawing=useRef(false);
+const canvasRef= useRef(null);
 
   useEffect(() => {
     socket.on("connect", () => {
@@ -49,6 +51,30 @@ socket.on("player_list",(list)=>{
     socket.emit("chat", {name:name,text:message,roomCode:roomCode});
     setMessage("");
   };
+
+  const startDrawing = (e)=>{
+    isDrawing.current= true;
+    const ctx=e.target.getContext("2d");
+    ctx.beginPath();
+    ctx.moveTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
+  };
+
+  const draw = (e)=>{
+    if(!isDrawing.current) return;
+    const ctx = e.target.getContext("2d");
+    ctx.lineTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
+    ctx.stroke();
+  };
+
+  const stopDrawing = () =>{
+    isDrawing.current=false;
+  };
+
+  const clearCanvas=()=>{
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width, canvas.height);
+  };
     return (
     <div>
       <h1> Skribbl </h1>
@@ -60,7 +86,21 @@ socket.on("player_list",(list)=>{
   {players.map((p)=>(
     <p key={p.id}>{p.name}</p>
   ))}
- <input
+
+  <canvas
+   width={600}
+   height={400}
+   style={{background:"white",border:"4px solid teal",display:"block",margin:"0 auto" }}
+   onMouseDown={startDrawing}
+   onMouseMove={draw}
+   onMouseUp={stopDrawing}
+   onMouseLeave={stopDrawing}
+   ref={canvasRef}
+
+ />
+
+<button onClick={clearCanvas}>Clear</button>
+  <input
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={(e)=>e.key ==="Enter"&& sendMessage()}
