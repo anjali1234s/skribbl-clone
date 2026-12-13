@@ -44,6 +44,14 @@ io.on("connection", (socket) => {
     io.to(msg.roomCode).emit("chat",msg);
   });
 
+  socket.on("draw",(data)=>{
+    socket.to(socket.roomCode).emit("draw",data);
+  });
+
+  socket.on("clear",()=>{
+    socket.to(socket.roomCode).emit("clear");
+  });
+
     socket.on("join_room",(data)=>{
       leaveCurrentRoom(socket);
     socket.join(data.roomCode);

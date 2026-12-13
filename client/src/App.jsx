@@ -10,6 +10,7 @@ const [players,setPlayers]=useState([]);
 const [joined,setJoined]=useState(false);
 const isDrawing=useRef(false);
 const canvasRef= useRef(null);
+const lastPoint=useRef(null);
 
   useEffect(() => {
     socket.on("connect", () => {
@@ -19,20 +20,31 @@ const canvasRef= useRef(null);
 socket.on("chat",(msg) =>{
   setMessages((prev)=>[...prev,msg]);
 });
+
 socket.on("room_created",(code)=>{
   setRoomCode(code);
 });
+
 socket.on("player_list",(list)=>{      
       setPlayers(list); 
       setJoined(true);                   
     });   
 
+    socket.on("draw",(data)=>{
+      drawLine(data.from,data.to);
+    });
+
+    socket.on("clear",()=>{
+      wipeCanvas();
+        });
+
     return () => {
       socket.off("connect");
       socket.off("chat");
       socket.off("room_created");
-            socket.off("player_list");
-
+      socket.off("player_list");
+      socket.off("draw");
+      socket.off("clear");
     };
   }, []);
 
@@ -52,28 +64,49 @@ socket.on("player_list",(list)=>{
     setMessage("");
   };
 
+  const drawLine=(from,to)=>{
+    const ctx= canvasRef.current.getContext("2d");
+    ctx.beginPath();
+    ctx.moveTo(from.x,from.y);
+    ctx.lineTo(to.x,to.y);
+    ctx.stroke();
+  }
+
   const startDrawing = (e)=>{
     isDrawing.current= true;
-    const ctx=e.target.getContext("2d");
-    ctx.beginPath();
-    ctx.moveTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
+    lastPoint.current={x: e.nativeEvent.offsetX , y: e.nativeEvent.offsetY };
+    // const ctx=e.target.getContext("2d");
+    // ctx.beginPath();
+    // ctx.moveTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
   };
 
   const draw = (e)=>{
     if(!isDrawing.current) return;
-    const ctx = e.target.getContext("2d");
-    ctx.lineTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
-    ctx.stroke();
+    const point={x:e.nativeEvent.offsetX,y:e.nativeEvent.offsetY};
+    drawLine(lastPoint.current,point);
+    socket.emit("draw",{from: lastPoint.current, to: point});
+    lastPoint.current=point;
+    // const ctx = e.target.getContext("2d");
+    // ctx.lineTo(e.nativeEvent.offsetX, e.nativeEvent.offsetY);
+    // ctx.stroke();
   };
 
   const stopDrawing = () =>{
     isDrawing.current=false;
   };
 
+  const wipeCanvas=()=>{
+     const canvas = canvasRef.current;
+     const ctx= canvas.getContext("2d");
+     ctx.clearRect(0,0,canvas.width, canvas.height);
+  };
+
   const clearCanvas=()=>{
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext("2d");
-    ctx.clearRect(0,0,canvas.width, canvas.height);
+    // const canvas = canvasRef.current;
+    // const ctx = canvas.getContext("2d");
+    // ctx.clearRect(0,0,canvas.width, canvas.height);
+    wipeCanvas();
+    socket.emit("clear");
   };
     return (
     <div>
