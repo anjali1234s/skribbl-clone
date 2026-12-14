@@ -8,6 +8,7 @@ const [name,setName]= useState("");
 const [roomCode,setRoomCode]=useState("");
 const [players,setPlayers]=useState([]);
 const [joined,setJoined]=useState(false);
+const [drawer,setDrawer]= useState(null);
 const isDrawing=useRef(false);
 const canvasRef= useRef(null);
 const lastPoint=useRef(null);
@@ -38,6 +39,10 @@ socket.on("player_list",(list)=>{
       wipeCanvas();
         });
 
+        socket.on("turn_started",(data)=>{
+          setDrawer(data);
+        })
+
     return () => {
       socket.off("connect");
       socket.off("chat");
@@ -45,6 +50,7 @@ socket.on("player_list",(list)=>{
       socket.off("player_list");
       socket.off("draw");
       socket.off("clear");
+      socket.off("turn_started");
     };
   }, []);
 
@@ -57,6 +63,14 @@ socket.on("player_list",(list)=>{
     if(!name.trim()) return;
     socket.emit("create_room",name);
   };
+
+const startGame=()=>{
+  socket.emit("start_game");
+};
+
+const nextTurn = () => {
+  socket.emit("next_turn");
+};
 
   const sendMessage = () => {
     if(!name.trim()||!message.trim()) return;
@@ -72,7 +86,10 @@ socket.on("player_list",(list)=>{
     ctx.stroke();
   }
 
+  const canDraw= !drawer || drawer.drawerId === socket.id;
+
   const startDrawing = (e)=>{
+    if(!canDraw) return;
     isDrawing.current= true;
     lastPoint.current={x: e.nativeEvent.offsetX , y: e.nativeEvent.offsetY };
     // const ctx=e.target.getContext("2d");
@@ -105,6 +122,7 @@ socket.on("player_list",(list)=>{
     // const canvas = canvasRef.current;
     // const ctx = canvas.getContext("2d");
     // ctx.clearRect(0,0,canvas.width, canvas.height);
+    if (!canDraw) return;
     wipeCanvas();
     socket.emit("clear");
   };
@@ -119,6 +137,23 @@ socket.on("player_list",(list)=>{
   {players.map((p)=>(
     <p key={p.id}>{p.name}</p>
   ))}
+
+<button onClick={startGame}>Start Game</button>
+
+{drawer && drawer.drawerId === socket.id && (
+  <button onClick={nextTurn}>Next Turn</button>
+)}
+
+{ drawer &&(
+  <h3>
+    {drawer.drawerId === socket.id
+    ? "Your turn to DRAW !"
+    : `${drawer.drawerName} is drawing` }
+
+    
+  </h3>
+)
+ }
 
   <canvas
    width={600}
@@ -142,6 +177,7 @@ socket.on("player_list",(list)=>{
             {messages.map((m,i)=> (
 <p key={i}>{m.name}:{m.text}</p>
             ))}
+
     </div>
       ): (
         <div>

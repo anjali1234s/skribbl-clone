@@ -21,7 +21,25 @@ function generateRoomCode(){
   }
   return code;
 }
+
 const rooms={};
+const drawers = {};
+const turns={};
+
+function startTurn(roomCode){
+  const players = rooms[roomCode];
+  if(!players || players.length < 2) return;
+
+  const drawer = players[turns[roomCode] % players.length];
+  drawers[roomCode] = drawer.id;
+
+  io.to(roomCode).emit("clear");
+  io.to(roomCode).emit("turn_started", {
+    drawerId: drawer.id,
+    drawerName: drawer.name,
+  });
+}
+
 function leaveCurrentRoom(socket){
   const oldCode= socket.roomCode;
   if(!oldCode) return;
@@ -45,12 +63,41 @@ io.on("connection", (socket) => {
   });
 
   socket.on("draw",(data)=>{
+    const drawerId= drawers[socket.roomCode];
+    if(drawerId && drawerId !==socket.id ) return;
     socket.to(socket.roomCode).emit("draw",data);
   });
 
   socket.on("clear",()=>{
+    const drawerId= drawers[socket.roomCode];
+    if (drawerId && drawerId !== socket.id)return;
     socket.to(socket.roomCode).emit("clear");
   });
+
+//   socket.on("start_game",()=>{
+//     const players = rooms[socket.roomCode];
+//     if(!players||players.length<2)return;
+    
+//     const drawer =players[0];
+//     drawers[socket.roomCode]=drawer.id;
+// console.log("Drawer is: ", drawer.name);
+
+// io.to(socket.roomCode).emit("turn_started", {
+//   drawerId: drawer.id,
+//   drawerName:drawer.name,
+// });
+//   });
+
+socket.on("start_game", () => {
+  turns[socket.roomCode] = 0;
+  startTurn(socket.roomCode);
+});
+
+socket.on("next_turn", () => {
+  if (drawers[socket.roomCode] !== socket.id) return;
+  turns[socket.roomCode] += 1;
+  startTurn(socket.roomCode);
+});
 
     socket.on("join_room",(data)=>{
       leaveCurrentRoom(socket);
