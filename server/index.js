@@ -25,6 +25,26 @@ function generateRoomCode(){
 const rooms={};
 const drawers = {};
 const turns={};
+const words=["apple","house","guitar","cat","sun","mountain","brush","heart","cube","bag","bottle","toothpaste","snake","rat","bomb","cloud","emoji","smile","pen","pencil","eraser","mic","lips","eyes","waist","belt","shirt","hand","hot","night"];
+const chosenWords={};
+
+function getRandomWord(){
+  const position= Math.floor(Math.random()*words.length);
+  return words[position];
+}
+
+function getThreeWords(){
+  const choices = [];
+  while(choices.length < 3){
+    const word = getRandomWord();
+    if(!choices.includes(word)){
+      choices.push(word);
+    }
+  }
+  return choices;
+}
+
+
 
 function startTurn(roomCode){
   const players = rooms[roomCode];
@@ -38,6 +58,10 @@ function startTurn(roomCode){
     drawerId: drawer.id,
     drawerName: drawer.name,
   });
+  const choices = getThreeWords();
+console.log("Choices for", drawer.name, choices);
+io.to(drawer.id).emit("word_choices", choices);
+
 }
 
 function leaveCurrentRoom(socket){
@@ -97,6 +121,17 @@ socket.on("next_turn", () => {
   if (drawers[socket.roomCode] !== socket.id) return;
   turns[socket.roomCode] += 1;
   startTurn(socket.roomCode);
+});
+
+// socket.on("choose_word", (word) => {
+//   console.log("Chosen word:", word);
+// });
+socket.on("choose_word", (word) => {
+  if (drawers[socket.roomCode] !== socket.id) return;
+  chosenWords[socket.roomCode] = word;
+  console.log("Chosen word:", word);
+  io.to(socket.roomCode).emit("word_chosen", { length: word.length });
+  socket.emit("your_word", word);
 });
 
     socket.on("join_room",(data)=>{

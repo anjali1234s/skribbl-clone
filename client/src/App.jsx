@@ -12,6 +12,11 @@ const [drawer,setDrawer]= useState(null);
 const isDrawing=useRef(false);
 const canvasRef= useRef(null);
 const lastPoint=useRef(null);
+const [wordChoices , setWordChoices]=useState([]);
+const [wordPicked, setWordPicked] = useState(false);
+const [myWord, setMyWord] = useState("");
+const [wordLength, setWordLength] = useState(0);
+// const choseWords={};
 
   useEffect(() => {
     socket.on("connect", () => {
@@ -41,7 +46,25 @@ socket.on("player_list",(list)=>{
 
         socket.on("turn_started",(data)=>{
           setDrawer(data);
-        })
+          setWordPicked(false);
+          setMyWord("");
+          setWordLength(0);
+        });
+
+socket.on("word_choices",(choices)=>{
+  console.log(choices);
+setWordChoices(choices);
+});
+
+socket.on("word_chosen", (data) => {
+  setWordPicked(true);
+  setWordChoices([]);
+  setWordLength(data.length);
+});
+
+socket.on("your_word", (word) => {
+  setMyWord(word);
+});
 
     return () => {
       socket.off("connect");
@@ -147,13 +170,26 @@ const nextTurn = () => {
 { drawer &&(
   <h3>
     {drawer.drawerId === socket.id
-    ? "Your turn to DRAW !"
-    : `${drawer.drawerName} is drawing` }
+      ? (wordPicked ? "Your turn to DRAW !" : "Pick a word to draw")
+      : (wordPicked ? `${drawer.drawerName} is drawing` : `${drawer.drawerName} is choosing a word...`)}
 
-    
   </h3>
-)
- }
+      )}
+
+{drawer && wordPicked && (
+  <h2 style={{ margin: "12px 0", letterSpacing: "4px" }}>
+    {drawer.drawerId === socket.id ? myWord : "_ ".repeat(wordLength)}
+  </h2>
+)}
+
+{wordChoices.length > 0 &&(
+  <div>
+    <p>CHOOSE the word</p>
+ {wordChoices.map((word) => (
+ <button key={word} onClick={() => socket.emit("choose_word", word)}>{word}</button>
+))}
+     </div>
+      )}
 
   <canvas
    width={600}
