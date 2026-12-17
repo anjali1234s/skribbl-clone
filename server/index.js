@@ -27,6 +27,8 @@ const drawers = {};
 const turns={};
 const words=["apple","house","guitar","cat","sun","mountain","brush","heart","cube","bag","bottle","toothpaste","snake","rat","bomb","cloud","emoji","smile","pen","pencil","eraser","mic","lips","eyes","waist","belt","shirt","hand","hot","night"];
 const chosenWords={};
+const guessed = {};
+
 
 function getRandomWord(){
   const position= Math.floor(Math.random()*words.length);
@@ -52,6 +54,8 @@ function startTurn(roomCode){
 
   const drawer = players[turns[roomCode] % players.length];
   drawers[roomCode] = drawer.id;
+  delete chosenWords[roomCode];
+  guessed[roomCode] = new Set();
 
   io.to(roomCode).emit("clear");
   io.to(roomCode).emit("turn_started", {
@@ -81,10 +85,36 @@ function leaveCurrentRoom(socket){
 io.on("connection", (socket) => {
   console.log("User connected:", socket.id);
 
+  // socket.on("chat", (msg) => {
+  //   console.log("Got message:", msg);
+  //   io.to(msg.roomCode).emit("chat",msg);
+  // });
   socket.on("chat", (msg) => {
-    console.log("Got message:", msg);
-    io.to(msg.roomCode).emit("chat",msg);
-  });
+  const word = chosenWords[socket.roomCode];
+  const isCorrect =
+    word && msg.text.trim().toLowerCase() === word.toLowerCase();
+
+const isDrawer = drawers[socket.roomCode] === socket.id;
+const hasGuessed = guessed[socket.roomCode]?.has(socket.id);
+
+// if (isDrawer && word && msg.text.toLowerCase().includes(word.toLowerCase())) {
+//   return;
+// }
+if ((isDrawer || hasGuessed) && word && msg.text.toLowerCase().includes(word.toLowerCase())) {
+  return;
+}
+
+  if (isCorrect) {
+    guessed[socket.roomCode].add(socket.id);
+    io.to(socket.roomCode).emit("chat", {
+      name: "Game",
+      text: `${msg.name} guessed the word!`,
+    });
+    return;
+  }
+
+  io.to(socket.roomCode).emit("chat", msg);
+});
 
   socket.on("draw",(data)=>{
     const drawerId= drawers[socket.roomCode];

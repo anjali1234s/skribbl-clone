@@ -217,7 +217,7 @@ const nextTurn = () => {
     </div>
       ): (
         <div>
-      
+                
       <input
       placeholder="Your Name"
       value={name}
