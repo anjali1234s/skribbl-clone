@@ -158,7 +158,7 @@ const nextTurn = () => {
   <h2>Room Code:{roomCode}</h2>
   <h3>PLAYERS in Room</h3>
   {players.map((p)=>(
-    <p key={p.id}>{p.name}</p>
+    <p key={p.id}>{p.name}: {p.score}</p>
   ))}
 
 <button onClick={startGame}>Start Game</button>

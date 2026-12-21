@@ -106,6 +106,16 @@ if ((isDrawer || hasGuessed) && word && msg.text.toLowerCase().includes(word.toL
 
   if (isCorrect) {
     guessed[socket.roomCode].add(socket.id);
+    const players = rooms[socket.roomCode];
+const guesser = players.find((p) => p.id === socket.id);
+const drawer = players.find((p) => p.id === drawers[socket.roomCode]);
+
+const points = Math.max(120 - 20 * guessed[socket.roomCode].size, 20);
+if (guesser) guesser.score += points;
+if (drawer) drawer.score += 20;
+
+io.to(socket.roomCode).emit("player_list", players);
+
     io.to(socket.roomCode).emit("chat", {
       name: "Game",
       text: `${msg.name} guessed the word!`,
@@ -142,7 +152,18 @@ if ((isDrawer || hasGuessed) && word && msg.text.toLowerCase().includes(word.toL
 // });
 //   });
 
+// socket.on("start_game", () => {
+//   turns[socket.roomCode] = 0;
+//   startTurn(socket.roomCode);
+// });
+
+
 socket.on("start_game", () => {
+  const players = rooms[socket.roomCode];
+  if (!players) return;
+  players.forEach((p) => (p.score = 0));
+  io.to(socket.roomCode).emit("player_list", players);
+
   turns[socket.roomCode] = 0;
   startTurn(socket.roomCode);
 });
@@ -152,7 +173,6 @@ socket.on("next_turn", () => {
   turns[socket.roomCode] += 1;
   startTurn(socket.roomCode);
 });
-
 // socket.on("choose_word", (word) => {
 //   console.log("Chosen word:", word);
 // });
@@ -171,7 +191,7 @@ socket.on("choose_word", (word) => {
     if(!rooms[data.roomCode]){
       rooms[data.roomCode] = [];
     }
-    rooms[data.roomCode].push({id:socket.id, name:data.name});
+    rooms[data.roomCode].push({id:socket.id, name:data.name, score:0});
            io.to(data.roomCode).emit("player_list", rooms[data.roomCode]);
     console.log(rooms);
   });
@@ -181,7 +201,7 @@ socket.on("choose_word", (word) => {
     const roomCode= generateRoomCode();
     socket.join(roomCode);
     socket.roomCode= roomCode;
-    rooms[roomCode] = [{id:socket.id, name:name}];
+    rooms[roomCode] = [{id:socket.id, name:name,score:0}];
         io.to(roomCode).emit("player_list", rooms[roomCode]);
     console.log(rooms);
     socket.emit("room_created",roomCode);
