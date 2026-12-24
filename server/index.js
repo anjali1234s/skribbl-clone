@@ -28,6 +28,8 @@ const turns={};
 const words=["apple","house","guitar","cat","sun","mountain","brush","heart","cube","bag","bottle","toothpaste","snake","rat","bomb","cloud","emoji","smile","pen","pencil","eraser","mic","lips","eyes","waist","belt","shirt","hand","hot","night"];
 const chosenWords={};
 const guessed = {};
+const timers = {};
+const TURN_SECONDS = 77; 
 
 
 function getRandomWord(){
@@ -46,11 +48,46 @@ function getThreeWords(){
   return choices;
 }
 
+function stopTimer(roomCode){
+  clearInterval(timers[roomCode]);
+  clearTimeout(timers[roomCode]);
+  delete timers[roomCode];
+}
 
+function startTimer(roomCode){
+  stopTimer(roomCode);
+  let timeLeft = TURN_SECONDS;
+  io.to(roomCode).emit("time_left", timeLeft);
+
+  timers[roomCode] = setInterval(() => {
+    timeLeft -= 1;
+    io.to(roomCode).emit("time_left", timeLeft);
+
+    if(timeLeft <= 0){
+      endTurn(roomCode);
+    }
+  }, 1000);
+}
+
+function endTurn(roomCode, reason = "Time up!"){
+  stopTimer(roomCode);
+
+  io.to(roomCode).emit("chat", {
+    name: "Game",
+       text: `${reason} The word was ${chosenWords[roomCode]}`,
+  });
+  delete chosenWords[roomCode];   // late guesses get no points
+
+  timers[roomCode] = setTimeout(() => {
+    turns[roomCode] += 1;
+    startTurn(roomCode);
+  }, 3000);
+}
 
 function startTurn(roomCode){
   const players = rooms[roomCode];
   if(!players || players.length < 2) return;
+  stopTimer(roomCode);
 
   const drawer = players[turns[roomCode] % players.length];
   drawers[roomCode] = drawer.id;
@@ -119,7 +156,10 @@ io.to(socket.roomCode).emit("player_list", players);
     io.to(socket.roomCode).emit("chat", {
       name: "Game",
       text: `${msg.name} guessed the word!`,
+      
     });
+     if (guessed[socket.roomCode].size >= players.length - 1) {
+      endTurn(socket.roomCode, "Everyone guessed!");}
     return;
   }
 
@@ -182,7 +222,11 @@ socket.on("choose_word", (word) => {
   console.log("Chosen word:", word);
   io.to(socket.roomCode).emit("word_chosen", { length: word.length });
   socket.emit("your_word", word);
+  startTimer(socket.roomCode);
 });
+
+
+
 
     socket.on("join_room",(data)=>{
       leaveCurrentRoom(socket);

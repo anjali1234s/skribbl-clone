@@ -16,6 +16,7 @@ const [wordChoices , setWordChoices]=useState([]);
 const [wordPicked, setWordPicked] = useState(false);
 const [myWord, setMyWord] = useState("");
 const [wordLength, setWordLength] = useState(0);
+const [timeLeft, setTimeLeft] = useState(null);
 // const choseWords={};
 
   useEffect(() => {
@@ -49,6 +50,7 @@ socket.on("player_list",(list)=>{
           setWordPicked(false);
           setMyWord("");
           setWordLength(0);
+          setTimeLeft(null);
         });
 
 socket.on("word_choices",(choices)=>{
@@ -66,6 +68,10 @@ socket.on("your_word", (word) => {
   setMyWord(word);
 });
 
+socket.on("time_left", (seconds) => {
+  setTimeLeft(seconds);
+});
+
     return () => {
       socket.off("connect");
       socket.off("chat");
@@ -74,6 +80,7 @@ socket.on("your_word", (word) => {
       socket.off("draw");
       socket.off("clear");
       socket.off("turn_started");
+      socket.off("time_left");
     };
   }, []);
 
@@ -175,6 +182,8 @@ const nextTurn = () => {
 
   </h3>
       )}
+
+      {timeLeft !== null && <h3>⏱️ {timeLeft}s</h3>}
 
 {drawer && wordPicked && (
   <h2 style={{ margin: "12px 0", letterSpacing: "4px" }}>
